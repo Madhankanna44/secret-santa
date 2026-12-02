@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Secret Santa</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=DM+Sans:wght@400;600;700&display=swap">
+<style>
+/* Layout: one centered column, three stacked screens (pick, play, reveal). Chunky arcade buttons over a snowy plum night. */
+:root {
+  --bg: #1d1136;
+  --bg-2: #2c1a56;
+  --ink: #fff6ec;
+  --muted: #c2b3e6;
+  --red: #ff3d52;
+  --red-deep: #b71d34;
+  --mint: #43f2c3;
+  --gold: #ffc93c;
+  --line: #4a3484;
+  --display: "Bowlby One", "Impact", "Arial Black", sans-serif;
+  --body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+.step { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+html, body { min-height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+  overflow-x: hidden;
+  position: relative;
+}
+body::before {
+  content: "";
+  position: fixed; inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(3px 3px at 10% 20%, #fff 60%, transparent 61%),
+    radial-gradient(2px 2px at 30% 60%, #fff 60%, transparent 61%),
+    radial-gradient(4px 4px at 55% 35%, #fff 60%, transparent 61%),
+    radial-gradient(2px 2px at 75% 80%, #fff 60%, transparent 61%),
+    radial-gradient(3px 3px at 90% 45%, #fff 60%, transparent 61%),
+    radial-gradient(2px 2px at 45% 90%, #fff 60%, transparent 61%);
+  background-size: 340px 340px;
+  opacity: .35;
+  animation: snow 14s linear infinite;
+}
+@keyframes snow { to { background-position: -60px 340px; } }
+
+.wrap { max-width: 520px; margin: 0 auto; position: relative; display: flex; flex-direction: column; gap: 22px; }
+h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; letter-spacing: .01em; text-wrap: balance; }
+h1 { font-size: clamp(2.6rem, 13vw, 4.2rem); line-height: .95; text-transform: uppercase; }
+h1 .hot { color: var(--red); display: block; text-shadow: 4px 4px 0 var(--gold); }
+h2 { font-size: 1.7rem; line-height: 1.1; }
+p { margin: 0; }
+.lead { color: var(--muted); font-size: 1.05rem; max-width: 40ch; }
+.tag { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--mint); font-weight: 700; }
+
+.panel { background: var(--bg-2); border: 2px solid var(--line); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+label { font-weight: 700; font-size: .9rem; }
+select {
+  width: 100%; padding: 14px 12px; font: inherit; font-size: 1.05rem;
+  background: var(--bg); color: var(--ink); border: 2px solid var(--line); border-radius: 12px;
+}
+select:focus-visible, button:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
+
+.btn {
+  font-family: var(--display); font-size: 1.15rem; letter-spacing: .02em; text-transform: uppercase;
+  color: #fff; background: var(--red); border: 0; border-radius: 14px; padding: 16px 20px;
+  box-shadow: 0 6px 0 var(--red-deep); cursor: pointer; transition: transform .08s, box-shadow .08s;
+  width: 100%;
+}
+.btn:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--red-deep); }
+.btn.mint { background: var(--mint); color: #12301f; box-shadow: 0 6px 0 #1b9c7c; }
+.btn.mint:active { box-shadow: 0 1px 0 #1b9c7c; }
+.btn.gold { background: var(--gold); color: #3a2a00; box-shadow: 0 6px 0 #b98a0f; }
+.btn.gold:active { box-shadow: 0 1px 0 #b98a0f; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+input[type=text] {
+  width: 100%; padding: 14px 12px; font: inherit; font-size: 1.1rem;
+  background: var(--bg); color: var(--ink); border: 2px solid var(--line); border-radius: 12px;
+}
+input[type=text]:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
+.notice { color: var(--gold); font-weight: 700; }
+.matches { display: grid; gap: 10px; }
+.match { font: inherit; font-weight: 700; font-size: 1.05rem; text-align: left; padding: 14px 16px; border-radius: 12px; border: 2px solid var(--mint); background: var(--bg); color: var(--ink); cursor: pointer; }
+.org-row { display: flex; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; font-size: .95rem; border-top: 1px solid var(--line); padding-top: 8px; }
+.org-row b { color: var(--gold); font-weight: 700; }
+.linkish { background: none; border: 0; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; padding: 6px; align-self: flex-start; }
+
+.choices { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.choice-note { font-size: .85rem; color: var(--muted); text-align: center; margin-top: -4px; }
+
+.stage { position: relative; height: 290px; display: grid; place-items: center; touch-action: manipulation; user-select: none; }
+.hitmsg { text-align: center; font-family: var(--display); font-size: 1.3rem; min-height: 1.6em; color: var(--gold); }
+.meter { height: 12px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 2px solid var(--line); }
+.meter > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--red)); transition: width .15s; }
+
+#orn { width: 230px; max-width: 70vw; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#orn.shake { animation: shake .28s; }
+@keyframes shake { 0%,100% { transform: translate(0) rotate(0); } 20% { transform: translate(-9px, 2px) rotate(-6deg); } 50% { transform: translate(8px, -3px) rotate(5deg); } 80% { transform: translate(-5px, 1px) rotate(-3deg); } }
+.crack { opacity: 0; transition: opacity .1s; }
+.crack.on { opacity: 1; }
+.shard { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; clip-path: polygon(50% 0, 100% 100%, 0 80%); transition: transform .9s cubic-bezier(.15,.7,.3,1), opacity .9s; will-change: transform; }
+
+
+.reveal { text-align: center; align-items: center; }
+.kid { font-family: var(--display); font-size: clamp(2rem, 10vw, 3.1rem); line-height: 1.05; color: var(--gold); text-shadow: 3px 3px 0 var(--red-deep); text-wrap: balance; min-height: 2.2em; display: grid; place-items: center; }
+.kid.pop { animation: pop .5s; }
+@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.rules { text-align: left; color: var(--muted); font-size: .95rem; display: grid; gap: 8px; padding-left: 1.2em; margin: 0; }
+.rules li::marker { color: var(--mint); }
+canvas#conf { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+#orn:not(.hit) { animation: bob 1.6s ease-in-out infinite; transform-origin: 50% 0; }
+@keyframes bob { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.shaking { animation: quake .45s; }
+@keyframes quake { 0%,100% { transform: translate(0); } 20% { transform: translate(-8px, 4px); } 40% { transform: translate(7px, -5px); } 60% { transform: translate(-5px, 3px); } 80% { transform: translate(4px, -2px); } }
+.mission { background: var(--bg); border: 2px dashed var(--gold); border-radius: 12px; padding: 12px 14px; text-align: left; width: 100%; display: grid; gap: 4px; }
+.mission .tag { color: var(--gold); }
+.wheelbox { position: relative; width: min(100%, 380px); margin: 8px auto 0; aspect-ratio: 1; touch-action: manipulation; }
+.wheelbox canvas { width: 100%; height: 100%; display: block; }
+.ptr { position: absolute; left: 50%; top: -4px; width: 0; height: 0; margin-left: -14px; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 30px solid var(--gold); z-index: 2; filter: drop-shadow(0 2px 0 var(--red-deep)); }
+#orn:focus-visible { outline: 3px solid var(--mint); outline-offset: 6px; border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) {
+  #orn:not(.hit), .shaking { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  #orn.shake, .kid.pop { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <button class="linkish" id="snd" style="align-self:flex-end" aria-pressed="false">Sound: on</button>
+  <header id="hero" style="display:flex;flex-direction:column;gap:12px">
+    <span class="tag">Team game</span>
+    <h1>Secret <span class="hot">Santa</span></h1>
+    <p class="lead">27 teammates, one secret child each. Type your name, then smash an ornament or spin the wheel to find your secret child. One go per person.</p>
+  </header>
+
+  <section id="v-pick" class="panel">
+    <span class="step">Step 1 of 4</span>
+    <label for="who">Type your name</label>
+    <input id="who" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Your name">
+    <button class="btn gold" id="find">Enter</button>
+    <div id="pick-msg" class="notice" aria-live="polite" hidden></div>
+    <div id="matches" class="matches"></div>
+    <p class="choice-note">Type only your own name. Once you play, that name is locked.</p>
+  </section>
+
+  <section id="v-mode" class="panel" hidden>
+    <span class="step">Step 2 of 4</span>
+    <span class="tag" id="mode-hi">Hi</span>
+    <h2>How do you want to find out?</h2>
+    <div class="choices">
+      <button class="btn" id="go-orn">Smash an ornament</button>
+      <button class="btn gold" id="go-wheel">Spin the wheel</button>
+    </div>
+    <p class="choice-note">One go only. Once you pick, your name is locked in.</p>
+    <button class="linkish" id="back">Not me</button>
+  </section>
+
+  <section id="v-orn" class="panel" hidden>
+    <span class="step">Step 3 of 4</span>
+    <h2>Smash it!</h2>
+    <p class="lead">Tap the ornament until it shatters. The harder you tap, the faster it goes.</p>
+    <div class="stage"><svg id="orn" viewBox="0 0 200 240" role="button" tabindex="0" aria-label="Ornament, tap to smash">
+      <defs>
+        <radialGradient id="g1" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ff8a96"/><stop offset=".55" stop-color="#ff3d52"/><stop offset="1" stop-color="#9c1530"/></radialGradient>
+      </defs>
+      <rect x="86" y="8" width="28" height="28" rx="5" fill="#ffc93c"/>
+      <rect x="94" y="0" width="12" height="12" rx="6" fill="none" stroke="#ffc93c" stroke-width="4"/>
+      <circle cx="100" cy="146" r="88" fill="url(#g1)"/>
+      <path d="M16 150 Q100 188 184 150" fill="none" stroke="#ffc93c" stroke-width="9" stroke-linecap="round"/>
+      <path d="M30 112 Q100 140 170 112" fill="none" stroke="#fff6ec" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>
+      <ellipse cx="68" cy="100" rx="20" ry="11" fill="#fff" opacity=".35" transform="rotate(-30 68 100)"/>
+      <g fill="none" stroke="#1d1136" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+        <path class="crack" d="M100 146 L112 120 L104 104"/>
+        <path class="crack" d="M100 146 L78 162 L82 184"/>
+        <path class="crack" d="M100 146 L130 154 L146 140"/>
+        <path class="crack" d="M112 120 L136 108 L150 84"/>
+        <path class="crack" d="M78 162 L54 158 L38 172"/>
+        <path class="crack" d="M104 104 L84 88 L74 62"/>
+        <path class="crack" d="M82 184 L104 202 L128 206"/>
+      </g>
+    </svg></div>
+    <div class="meter"><i id="orn-meter"></i></div>
+    <div class="hitmsg" id="orn-msg" aria-live="polite">Tap it!</div>
+  </section>
+
+  <section id="v-wheel" class="panel" hidden>
+    <span class="step">Step 3 of 4</span>
+    <h2>Spin it!</h2>
+    <p class="lead">Hit spin and let the wheel decide. No take-backs.</p>
+    <div class="wheelbox"><div class="ptr"></div><canvas id="wheel" aria-label="Wheel of names"></canvas></div>
+    <div class="hitmsg" id="wheel-msg" aria-live="polite">Ready?</div>
+    <button class="btn" id="spin">Spin!</button>
+  </section>
+
+  <section id="v-reveal" class="panel reveal" hidden>
+    <span class="step">Step 4 of 4</span>
+    <span class="tag" id="rv-hello">Direct hit</span>
+    <p class="lead" style="text-align:center">Your secret child is</p>
+    <div class="kid" id="kid">...</div>
+    <div class="mission" id="mission-box" hidden><span class="tag">Your secret mission</span><p id="mission"></p></div>
+    <ul class="rules">
+      <li>Keep it to yourself until the reveal day.</li>
+      <li>Same name, same child. Reopening this link always shows the same result.</li>
+      <li>Someone out there is a secret Santa for you too.</li>
+    </ul>
+    <p class="choice-note" style="margin:0">Picked the wrong name? Tell the organizer.</p>
+  </section>
+
+  <section id="v-org" class="panel" hidden>
+    <span class="tag">Organizer view</span>
+    <p class="lead" id="org-sum">Loading...</p>
+    <div id="org-list"></div>
+    <button class="linkish" id="org-all">Show every pairing</button>
+    <div id="org-pairs" hidden></div>
+  </section>
+</div>
+<canvas id="conf"></canvas>
+
+<script>
+const NAMES = ["Manoja Dasari","Sumati Saumya","Vasantha Rani Dhulipala","Madhan Kanna","Siva Sagar Gosangi","Ravi Krishna Pasupula","Bharath Reddy Kunta","Harsha Katragadda","Puneeth Chidura","Kirti Vedpal","Venkat Kandulapati","Hemanth Yarlagadda","Pawan Gupta","Tulasi Kanduri","Sathya Jonnalagadda","Jagadeep Kumar Mallela","Sravani Gorla","Chetan Ram Patil","Jitendra Kumar Pandey","Chandrakala Dakkata","Raja Sekhar Jeshta","Daniel Praveen Dasari","Angajala Kiran","M Dhinesh Kumar","Naveen Kumar Yelchuri","Ravi Kumar Muva","Mare Siva Sankar"];
+const KEY = "SANTA-2026-NORTH-POLE";
+const DATA = "CHN7eGEcBhwSBB5ib2NkZA1hfGBlYXdidHABEgEHGg16Y3JlfgFwfnVpc3N+eGEcAxwSAAFufmp4aB18b31yf2F9eGEcABwSBB9ib2B4aBp8b3Rpc3RidHMcHhALGg18ew8=";
+const MAP = (function () {
+  const b = atob(DATA); let s = "";
+  for (let i = 0; i < b.length; i++) s += String.fromCharCode(b.charCodeAt(i) ^ KEY.charCodeAt(i % KEY.length));
+  return JSON.parse(s);
+})();
+const STORE = "santa-smash-me";
+const $ = id => document.getElementById(id);
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* sound + haptics, all synthesized, no files */
+let AC = null, muted = false;
+try { muted = localStorage.getItem("santa-muted") === "1"; } catch (e) {}
+function audio() { if (muted) return null; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) { return null; } return AC; }
+function tone(f, d, type, vol, to, at) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + (at || 0), o = a.createOscillator(), g = a.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+  g.gain.setValueAtTime(vol || .15, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .02);
+}
+function noise(d, vol, hp) {
+  const a = audio(); if (!a) return;
+  const n = Math.floor(a.sampleRate * d), buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const src = a.createBufferSource(); src.buffer = buf;
+  const f = a.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp || 1200;
+  const g = a.createGain(); g.gain.value = vol || .25;
+  src.connect(f); f.connect(g); g.connect(a.destination); src.start();
+}
+const SFX = {
+  tap: i => { tone(200 + i * 50, .12, "triangle", .22, 100); noise(.06, .15, 2500); },
+  shatter: () => { noise(.7, .4, 800); tone(900, .4, "square", .08, 200); },
+  throw: () => tone(300, .35, "sine", .12, 900),
+  splat: () => { noise(.15, .3, 400); tone(160, .15, "sine", .2, 60); },
+  miss: () => tone(300, .25, "sawtooth", .08, 120),
+  tick: n => tone(500 + n * 20, .04, "square", .05),
+  win: () => [523, 659, 784, 1047].forEach((f, k) => tone(f, .28, "triangle", .18, null, k * .11))
+};
+function buzz(p) { if (!muted) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} } }
+const sndBtn = $("snd");
+function paintSnd() { sndBtn.textContent = "Sound: " + (muted ? "off" : "on"); sndBtn.setAttribute("aria-pressed", String(muted)); }
+sndBtn.addEventListener("click", () => { muted = !muted; try { localStorage.setItem("santa-muted", muted ? "1" : "0"); } catch (e) {} paintSnd(); if (!muted) SFX.tap(2); });
+paintSnd();
+
+const MISSIONS = [
+  "Leave a kind note on their desk without getting caught.",
+  "Find out their favorite snack by pure detective work.",
+  "Send them one anonymous compliment today.",
+  "Learn one fun fact about them and use it in your gift.",
+  "Draw them a tiny cartoon and sneak it onto their desk.",
+  "Notice what they like to drink and surprise them with it.",
+  "Write a rhyming clue and leave it where they will find it.",
+  "Cheer loudly for one of their wins this week.",
+  "Find out their hobby and hide a hint about it in your gift.",
+  "Leave a tiny surprise where they sit, then vanish."
+];
+let me = -1;
+
+let DB = null;
+const dbReady = (async function () {
+  try { DB = (await window.claude?.use("db")) || null; } catch (e) { DB = null; }
+})();
+
+function readLocal() { try { const v = localStorage.getItem(STORE); if (v !== null && NAMES[Number(v)]) return Number(v); } catch (e) {} return null; }
+function saveLocal(i) { try { localStorage.setItem(STORE, String(i)); } catch (e) {} }
+
+function norm(s) { return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim(); }
+function lev(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function findMatches(q) {
+  const nq = norm(q), t = nq.split(" ").filter(Boolean);
+  if (!t.length) return [];
+  const exact = NAMES.findIndex(n => norm(n) === nq);
+  if (exact >= 0) return [exact];
+  const pre = [];
+  NAMES.forEach((n, i) => { const w = norm(n).split(" "); if (t.every(x => w.some(y => y.startsWith(x)))) pre.push(i); });
+  if (pre.length) return pre;
+  const fuzzy = [];
+  NAMES.forEach((n, i) => { const w = norm(n).split(" "); if (t.every(x => x.length >= 4 && w.some(y => lev(x, y.slice(0, x.length)) <= 1 || lev(x, y) <= (x.length >= 7 ? 2 : 1)))) fuzzy.push(i); });
+  return fuzzy;
+}
+function msg(t) { const m = $("pick-msg"); m.textContent = t; m.hidden = !t; }
+
+function show(id) { ["v-pick", "v-mode", "v-orn", "v-wheel", "v-reveal"].forEach(v => { $(v).hidden = v !== id; }); $("hero").hidden = id !== "v-pick"; window.scrollTo(0, 0); }
+
+function find() {
+  const q = $("who").value, box = $("matches"); box.innerHTML = ""; msg("");
+  if (!q.trim()) { msg("Type your name first."); return; }
+  const m = findMatches(q);
+  if (!m.length) { msg("No teammate found with that name. Try your first name or the spelling from the invite."); return; }
+  if (m.length > 6) { msg("Too many matches. Type a bit more of your name."); return; }
+  if (m.length === 1) { choose(m[0]); return; }
+  msg("Which one is you?");
+  m.forEach(i => { const b = document.createElement("button"); b.className = "match"; b.textContent = NAMES[i]; b.addEventListener("click", () => choose(i)); box.appendChild(b); });
+}
+$("find").addEventListener("click", find);
+$("who").addEventListener("keydown", e => { if (e.key === "Enter") find(); });
+
+async function isTaken(i) {
+  await dbReady; if (!DB) return null;
+  try { const s = await DB.doc("played/" + i).get(); return !!(s.exists && s.data() && s.data().childName); } catch (e) { return null; }
+}
+async function claim(i) {
+  await dbReady; if (!DB) return "local";
+  try {
+    const ref = DB.doc("played/" + i);
+    const L = await ref.acquire({ holder: "p" + i + "-" + Math.random().toString(36).slice(2), ttlMs: 5000 });
+    if (!L.acquired) return "taken";
+    const s = await ref.get();
+    if (s.exists && s.data() && s.data().childName) return "taken";
+    await ref.set({ name: NAMES[i], childName: NAMES[MAP[i]], at: new Date().toISOString() });
+    return "ok";
+  } catch (e) { return "local"; }
+}
+async function choose(i) {
+  $("matches").innerHTML = ""; msg("Checking...");
+  const saved = readLocal();
+  if (saved !== null) { me = saved; reveal(false); if (saved !== i) $("rv-hello").textContent = "This device already played as " + NAMES[saved].split(" ")[0]; return; }
+  const taken = await isTaken(i);
+  if (taken) { msg(NAMES[i] + " has already played. Everyone gets one go. Ask the organizer if you need a reminder."); return; }
+  msg(""); me = i; $("mode-hi").textContent = "Hi, " + NAMES[i].split(" ")[0]; show("v-mode");
+}
+$("back").addEventListener("click", () => { me = -1; $("who").value = ""; msg(""); show("v-pick"); });
+
+/* confetti */
+const cv = $("conf"), cx = cv.getContext("2d");
+let parts = [], raf = 0;
+function fit() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+addEventListener("resize", fit); fit();
+function confetti() {
+  if (reduce) return;
+  const cols = ["#ff3d52", "#43f2c3", "#ffc93c", "#fff6ec", "#9a7bff"];
+  for (let i = 0; i < 170; i++) parts.push({ x: innerWidth * (.2 + Math.random() * .6), y: innerHeight * .35, vx: (Math.random() - .5) * 13, vy: -Math.random() * 13 - 3, s: 6 + Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[i % cols.length], life: 0 });
+  cancelAnimationFrame(raf); tick();
+}
+function tick() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  const k = devicePixelRatio;
+  parts.forEach(p => { p.vy += .32; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life++; cx.save(); cx.translate(p.x * k, p.y * k); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.s * k / 2, -p.s * k / 3, p.s * k, p.s * k * .6); cx.restore(); });
+  parts = parts.filter(p => p.y < innerHeight + 40 && p.life < 260);
+  if (parts.length) raf = requestAnimationFrame(tick); else cx.clearRect(0, 0, cv.width, cv.height);
+}
+
+/* reveal */
+function reveal(animate, quick) {
+  show("v-reveal");
+  const target = NAMES[MAP[me]];
+  const first = NAMES[me].split(" ")[0];
+  $("rv-hello").textContent = animate ? "Direct hit, " + first : "Welcome back, " + first;
+  const kid = $("kid"); kid.classList.remove("pop");
+  const mb = $("mission-box"); $("mission").textContent = MISSIONS[me % MISSIONS.length]; mb.hidden = animate && !reduce;
+  if (quick) { kid.textContent = target; kid.classList.add("pop"); mb.hidden = false; SFX.win(); buzz([30, 40, 30]); confetti(); return; }
+  if (!animate || reduce) { kid.textContent = target; return; }
+  let n = 0;
+  const t = setInterval(() => {
+    n++; kid.textContent = NAMES[Math.floor(Math.random() * NAMES.length)]; SFX.tick(n);
+    if (n > 24) { clearInterval(t); kid.textContent = target; kid.classList.add("pop"); mb.hidden = false; SFX.win(); buzz([30, 40, 30]); confetti(); }
+  }, 75);
+}
+async function begin(mode) {
+  const b1 = $("go-orn"), b3 = $("go-wheel"); b1.disabled = b3.disabled = true;
+  const r = await claim(me);
+  b1.disabled = b3.disabled = false;
+  if (r === "taken") { show("v-pick"); msg(NAMES[me] + " has already played. Everyone gets one go."); return; }
+  saveLocal(me);
+  if (mode === "orn") { initOrn(); show("v-orn"); } else { show("v-wheel"); initWheel(); }
+}
+$("go-orn").addEventListener("click", () => begin("orn"));
+$("go-wheel").addEventListener("click", () => begin("wheel"));
+
+/* ornament */
+const HITS = 7, TAUNTS = ["Tap it!", "Is that all you've got?", "It's cracking...", "Santa heard that.", "Keep going!", "Almost there...", "SMASH IT!"];
+let hits = 0, broken = false;
+function initOrn() {
+  hits = 0; broken = false; $("orn").classList.remove("hit");
+  document.querySelectorAll(".crack").forEach(c => c.classList.remove("on"));
+  $("orn").style.display = ""; $("orn-meter").style.width = "0"; $("orn-msg").textContent = TAUNTS[0];
+  document.querySelectorAll(".shard").forEach(s => s.remove());
+}
+$("orn").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("orn").dispatchEvent(new Event("click")); } });
+$("orn").addEventListener("click", () => {
+  if (broken) return;
+  hits++;
+  const o = $("orn"); o.classList.add("hit"); o.classList.remove("shake"); void o.getBoundingClientRect(); o.classList.add("shake");
+  SFX.tap(hits); buzz(15);
+  const cr = document.querySelectorAll(".crack"); if (cr[hits - 1]) cr[hits - 1].classList.add("on");
+  $("orn-meter").style.width = Math.round(hits / HITS * 100) + "%";
+  $("orn-msg").textContent = hits < HITS ? TAUNTS[Math.min(hits, TAUNTS.length - 1)] : "CRASH!";
+  if (hits >= HITS) { broken = true; shatter(); }
+});
+function shatter() {
+  const stage = document.querySelector("#v-orn .stage");
+  SFX.shatter(); buzz([40, 30, 90]);
+  const w = document.querySelector(".wrap"); w.classList.remove("shaking"); void w.offsetWidth; w.classList.add("shaking");
+  $("orn").style.display = "none";
+  const cols = ["#ff3d52", "#ffc93c", "#9c1530", "#fff6ec"];
+  for (let i = 0; i < 18; i++) {
+    const s = document.createElement("div"); s.className = "shard"; s.style.background = cols[i % cols.length];
+    s.style.marginLeft = "-23px"; s.style.marginTop = "-23px"; stage.appendChild(s);
+    const a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 120;
+    requestAnimationFrame(() => { s.style.transform = "translate(" + Math.cos(a) * d + "px," + (Math.sin(a) * d + 70) + "px) rotate(" + (Math.random() * 720 - 360) + "deg)"; s.style.opacity = "0"; });
+  }
+  setTimeout(() => reveal(true), 900);
+}
+
+/* wheel of names */
+const WC = ["#ff3d52", "#43f2c3", "#ffc93c", "#9a7bff"];
+let wheelR = 0, spinning = false, lastTick = -1, lastTickAt = 0;
+function drawWheel(R) {
+  const cv2 = $("wheel"), k = window.devicePixelRatio || 1, size = cv2.clientWidth || 340;
+  if (cv2.width !== Math.round(size * k)) { cv2.width = cv2.height = Math.round(size * k); }
+  const c = cv2.getContext("2d"); c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, size, size);
+  const mid = size / 2, rad = size / 2 - 8, n = NAMES.length, sa = Math.PI * 2 / n;
+  c.save(); c.translate(mid, mid); c.rotate(R);
+  for (let i = 0; i < n; i++) {
+    c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, rad, i * sa, (i + 1) * sa); c.closePath();
+    c.fillStyle = WC[i % 4]; c.fill(); c.strokeStyle = "#1d1136"; c.lineWidth = 1.5; c.stroke();
+    c.save(); c.rotate(i * sa + sa / 2); c.textAlign = "right"; c.textBaseline = "middle"; c.fillStyle = i % 4 === 3 ? "#ffffff" : "#1d1136";
+    const maxW = rad * .72; let fs = 11; c.font = "700 " + fs + "px 'DM Sans', sans-serif";
+    const wdt = c.measureText(NAMES[i]).width;
+    if (wdt > maxW) { fs = Math.max(6.5, fs * maxW / wdt); c.font = "700 " + fs + "px 'DM Sans', sans-serif"; }
+    c.fillText(NAMES[i], rad - 10, 0); c.restore();
+  }
+  c.restore();
+  c.beginPath(); c.arc(mid, mid, rad, 0, Math.PI * 2); c.lineWidth = 6; c.strokeStyle = "#fff6ec"; c.stroke();
+  c.beginPath(); c.arc(mid, mid, 22, 0, Math.PI * 2); c.fillStyle = "#1d1136"; c.fill(); c.lineWidth = 4; c.strokeStyle = "#ffc93c"; c.stroke();
+}
+function initWheel() {
+  spinning = false; lastTick = -1; wheelR = Math.random() * Math.PI * 2;
+  $("spin").disabled = false; $("wheel-msg").textContent = "Ready?";
+  drawWheel(wheelR);
+}
+addEventListener("resize", () => { if (!$("v-wheel").hidden) drawWheel(wheelR); });
+$("spin").addEventListener("click", () => {
+  if (spinning) return; spinning = true; $("spin").disabled = true; $("wheel-msg").textContent = "Here we go...";
+  const TAU = Math.PI * 2, n = NAMES.length, sa = TAU / n, target = MAP[me];
+  let final = -Math.PI / 2 - (target * sa + sa / 2) + (Math.random() - .5) * sa * .6;
+  while (final < wheelR + TAU * 6) final += TAU;
+  const start = wheelR, dur = reduce ? 700 : 5200, t0w = performance.now();
+  SFX.throw(); buzz(15);
+  const step = now => {
+    const p = Math.min(1, (now - t0w) / dur), e = 1 - Math.pow(1 - p, 4);
+    wheelR = start + (final - start) * e; drawWheel(wheelR);
+    const idx = Math.floor((((-Math.PI / 2 - wheelR) % TAU) + TAU) % TAU / sa);
+    if (idx !== lastTick && now - lastTickAt > 45) { lastTick = idx; lastTickAt = now; SFX.tick(idx % 12); }
+    if (p < 1) requestAnimationFrame(step);
+    else { $("wheel-msg").textContent = "Ding!"; setTimeout(() => reveal(true, true), 800); }
+  };
+  requestAnimationFrame(step);
+});
+
+/* returning visitor */
+(function () {
+  const saved = readLocal();
+  if (saved !== null) { me = saved; reveal(false); }
+})();
+
+/* organizer view: only the artifact owner sees it */
+async function initOrganizer() {
+  let owner = false;
+  try { const u = await window.claude?.use("user"); owner = u ? await u.isOwner() : false; } catch (e) {}
+  if (!owner) return;
+  await dbReady;
+  $("v-org").hidden = false;
+  const played = new Map();
+  const row = (a, b) => { const r = document.createElement("div"); r.className = "org-row"; const x = document.createElement("span"); x.textContent = a; const y = document.createElement("b"); y.textContent = b; r.append(x, y); return r; };
+  const render = () => {
+    $("org-sum").textContent = DB ? played.size + " of " + NAMES.length + " have played." : "Live tracking is not available in this view. Pairings below are still correct.";
+    const list = $("org-list"); list.textContent = "";
+    [...played.entries()].sort((a, b) => String(a[1].at).localeCompare(String(b[1].at))).forEach(([i, v]) => list.appendChild(row(NAMES[i], v.childName)));
+    const waiting = NAMES.filter((n, i) => !played.has(i));
+    if (DB && waiting.length) { const w = document.createElement("p"); w.className = "choice-note"; w.style.textAlign = "left"; w.style.marginTop = "10px"; w.textContent = "Still to play: " + waiting.join(", "); list.appendChild(w); }
+  };
+  if (DB) { try { DB.collection("played").onSnapshot(s => { played.clear(); s.docs.forEach(d => { const v = d.data(); if (v && v.childName) played.set(Number(d.id), v); }); render(); }, () => render()); } catch (e) { render(); } } else render();
+  const pairs = $("org-pairs");
+  NAMES.forEach((n, i) => pairs.appendChild(row(n, NAMES[MAP[i]])));
+  $("org-all").addEventListener("click", () => { pairs.hidden = !pairs.hidden; $("org-all").textContent = pairs.hidden ? "Show every pairing" : "Hide pairings"; });
+}
+initOrganizer();
+</script>
+</body>
+</html>
